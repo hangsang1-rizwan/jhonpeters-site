@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>TikTok Authorization</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #0f0f10; color: #f1f1f1; padding: 24px;
+  }
+  .card {
+    width: 100%; max-width: 560px; background: #19191b; border: 1px solid #2a2a2e;
+    border-radius: 16px; padding: 32px 28px; box-shadow: 0 10px 40px rgba(0,0,0,.4);
+  }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .sub { color: #9a9a9f; font-size: 14px; margin: 0 0 22px; }
+  .label { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: #8a8a90; margin: 0 0 8px; }
+  .code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px;
+    background: #0c0c0d; border: 1px solid #333; border-radius: 10px; padding: 14px 16px;
+    word-break: break-all; line-height: 1.5; color: #e8e8ea; min-height: 20px;
+  }
+  button {
+    margin-top: 16px; width: 100%; border: 0; border-radius: 10px; padding: 13px;
+    background: #fe2c55; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  button:active { transform: translateY(1px); }
+  .ok { margin-top: 14px; font-size: 13px; color: #7bd88f; display: none; }
+  .err { color: #ff8080; }
+  .hint { margin-top: 20px; font-size: 13px; color: #9a9a9f; line-height: 1.5; }
+  .brand { font-size: 12px; color: #6a6a70; margin-top: 24px; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>TikTok authorization</h1>
+    <p class="sub" id="sub">Reading the authorization result…</p>
+
+    <p class="label">Authorization code</p>
+    <div class="code" id="code">—</div>
+    <button id="copy" onclick="copyCode()">Copy code</button>
+    <p class="ok" id="ok">Copied — now paste it back to Claude.</p>
+
+    <p class="hint" id="hint">
+      Copy this code and paste it into your Claude chat so it can finish connecting the account.
+      The code is single-use and expires in a few minutes, so paste it right away.
+    </p>
+
+    <p class="brand">Brand Social · authorization callback</p>
+  </div>
+
+<script>
+(function () {
+  var qs = new URLSearchParams(window.location.search);
+  var code = qs.get("code");
+  var state = qs.get("state");
+  var error = qs.get("error") || qs.get("error_description");
+  var sub = document.getElementById("sub");
+  var codeEl = document.getElementById("code");
+  var hint = document.getElementById("hint");
+
+  if (error) {
+    sub.innerHTML = '<span class="err">Authorization did not complete.</span>';
+    codeEl.textContent = error;
+    document.getElementById("copy").style.display = "none";
+    hint.textContent = "Please tell Claude what this says, and try the authorization link again.";
+    return;
+  }
+  if (!code) {
+    sub.textContent = "No authorization code found in this link.";
+    codeEl.textContent = "—";
+    document.getElementById("copy").style.display = "none";
+    hint.textContent = "Open this page only via the TikTok authorization link Claude gives you.";
+    return;
+  }
+  sub.textContent = "Success — your account authorized the app. Copy the code below.";
+  // Show code; keep state available for Claude (appended, clearly labelled).
+  codeEl.textContent = state ? (code + "\n\nstate: " + state) : code;
+  window.__ttCode = code;
+})();
+
+function copyCode() {
+  var txt = window.__ttCode || document.getElementById("code").textContent;
+  navigator.clipboard.writeText(txt).then(function () {
+    document.getElementById("ok").style.display = "block";
+  }, function () {
+    // Fallback: select the text
+    var r = document.createRange();
+    r.selectNodeContents(document.getElementById("code"));
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    document.getElementById("ok").textContent = "Select the code above and copy it (Ctrl+C).";
+    document.getElementById("ok").style.display = "block";
+  });
+}
+</script>
+</body>
+</html>
