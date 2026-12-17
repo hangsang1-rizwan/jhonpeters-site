@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>TikTok Authorization</title>
+<title>Brand Social Poster — TikTok</title>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
@@ -17,9 +17,23 @@
     width: 100%; max-width: 560px; background: #19191b; border: 1px solid #2a2a2e;
     border-radius: 16px; padding: 32px 28px; box-shadow: 0 10px 40px rgba(0,0,0,.4);
   }
-  h1 { font-size: 20px; margin: 0 0 6px; }
-  .sub { color: #9a9a9f; font-size: 14px; margin: 0 0 22px; }
-  .label { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: #8a8a90; margin: 0 0 8px; }
+  .logo { display:flex; align-items:center; gap:10px; margin:0 0 18px; }
+  .logo .mark { width:38px; height:38px; border-radius:9px;
+    background: linear-gradient(135deg,#6d5efc,#b14cff); display:flex; align-items:center; justify-content:center; }
+  .logo .mark svg { width:18px; height:18px; }
+  .logo .name { font-size:16px; font-weight:700; letter-spacing:.01em; }
+  h1 { font-size: 21px; margin: 0 0 6px; }
+  .sub { color: #9a9a9f; font-size: 14px; margin: 0 0 22px; line-height:1.5; }
+  .label { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: #8a8a90; margin: 18px 0 8px; }
+  .connect { display:flex; flex-direction:column; gap:10px; }
+  .connect a {
+    display:flex; align-items:center; justify-content:center; gap:10px; text-decoration:none;
+    border:0; border-radius:10px; padding:13px; background:#fe2c55; color:#fff; font-size:15px; font-weight:600;
+  }
+  .connect a .tt { font-weight:800; }
+  .connect a.alt { background:#262a33; }
+  .perm { margin-top:20px; font-size:13px; color:#9a9a9f; line-height:1.6; }
+  .perm b { color:#cfcfd4; }
   .code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px;
     background: #0c0c0d; border: 1px solid #333; border-radius: 10px; padding: 14px 16px;
@@ -34,54 +48,97 @@
   .err { color: #ff8080; }
   .hint { margin-top: 20px; font-size: 13px; color: #9a9a9f; line-height: 1.5; }
   .brand { font-size: 12px; color: #6a6a70; margin-top: 24px; text-align: center; }
+  .hidden { display:none !important; }
 </style>
 </head>
 <body>
   <div class="card">
-    <h1>TikTok authorization</h1>
-    <p class="sub" id="sub">Reading the authorization result…</p>
+    <div class="logo">
+      <span class="mark"><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>
+      <span class="name">Brand Social Poster</span>
+    </div>
 
-    <p class="label">Authorization code</p>
-    <div class="code" id="code">—</div>
-    <button id="copy" onclick="copyCode()">Copy code</button>
-    <p class="ok" id="ok">Copied — now paste it back to Claude.</p>
+    <!-- LANDING (shown when no auth code in the URL) -->
+    <div id="landing">
+      <h1>Connect your brand's TikTok</h1>
+      <p class="sub">Brand Social Poster schedules and delivers our own product videos to our brand
+        TikTok accounts. Authorize your account once below; your finished product reels will then be
+        delivered to your TikTok as drafts for you to review and publish.</p>
 
-    <p class="hint" id="hint">
-      Copy this code and paste it into your Claude chat so it can finish connecting the account.
-      The code is single-use and expires in a few minutes, so paste it right away.
-    </p>
+      <p class="label">Authorize an account</p>
+      <div class="connect">
+        <a id="c_jhonpeters" href="#"><span class="tt">TikTok</span> · Connect JhonPeters</a>
+        <a class="alt" id="c_tomcarry" href="#"><span class="tt">TikTok</span> · Connect TomCarry</a>
+        <a class="alt" id="c_kettymore" href="#"><span class="tt">TikTok</span> · Connect KettyMore</a>
+      </div>
 
-    <p class="brand">Brand Social · authorization callback</p>
+      <p class="perm">This requests only: <b>profile info</b> (to confirm which account connected) and
+        <b>upload draft content</b> (to deliver product reels to your drafts). We upload only our own
+        original product videos, only to accounts that authorize this app.</p>
+    </div>
+
+    <!-- CALLBACK (shown when TikTok returns an auth code) -->
+    <div id="callback" class="hidden">
+      <h1>TikTok authorization</h1>
+      <p class="sub" id="sub">Reading the authorization result…</p>
+      <p class="label">Authorization code</p>
+      <div class="code" id="code">—</div>
+      <button id="copy" onclick="copyCode()">Copy code</button>
+      <p class="ok" id="ok">Copied — now paste it back to Claude.</p>
+      <p class="hint" id="hint">
+        Copy this code and paste it into your Claude chat so it can finish connecting the account.
+        The code is single-use and expires in a few minutes, so paste it right away.
+      </p>
+    </div>
+
+    <p class="brand">Brand Social · jhonpeters.com/tiktok</p>
   </div>
 
 <script>
 (function () {
+  var CLIENT_KEY = "awv2h261j6doxe74";                 // production client key (public)
+  var REDIRECT   = "https://jhonpeters.com/tiktok/";
+  var SCOPES     = "user.info.basic,video.upload";
+
+  function authUrl(brand) {
+    var p = new URLSearchParams({
+      client_key: CLIENT_KEY, scope: SCOPES, response_type: "code",
+      redirect_uri: REDIRECT, state: "brand_" + brand + "_" + Date.now()
+    });
+    return "https://www.tiktok.com/v2/auth/authorize/?" + p.toString();
+  }
+
   var qs = new URLSearchParams(window.location.search);
   var code = qs.get("code");
   var state = qs.get("state");
   var error = qs.get("error") || qs.get("error_description");
-  var sub = document.getElementById("sub");
-  var codeEl = document.getElementById("code");
-  var hint = document.getElementById("hint");
 
-  if (error) {
-    sub.innerHTML = '<span class="err">Authorization did not complete.</span>';
-    codeEl.textContent = error;
-    document.getElementById("copy").style.display = "none";
-    hint.textContent = "Please tell Claude what this says, and try the authorization link again.";
-    return;
+  var landing = document.getElementById("landing");
+  var callback = document.getElementById("callback");
+
+  if (code || error) {
+    // Callback mode
+    landing.classList.add("hidden");
+    callback.classList.remove("hidden");
+    var sub = document.getElementById("sub");
+    var codeEl = document.getElementById("code");
+    var hint = document.getElementById("hint");
+    if (error) {
+      sub.innerHTML = '<span class="err">Authorization did not complete.</span>';
+      codeEl.textContent = error;
+      document.getElementById("copy").style.display = "none";
+      hint.textContent = "Please tell Claude what this says, and try the authorization link again.";
+    } else {
+      sub.textContent = "Success — your account authorized the app. Copy the code below.";
+      codeEl.textContent = state ? (code + "\n\nstate: " + state) : code;
+      window.__ttCode = code;
+    }
+  } else {
+    // Landing mode — wire the connect buttons
+    document.getElementById("c_jhonpeters").href = authUrl("jhonpeters");
+    document.getElementById("c_tomcarry").href   = authUrl("tomcarry");
+    document.getElementById("c_kettymore").href  = authUrl("kettymore");
   }
-  if (!code) {
-    sub.textContent = "No authorization code found in this link.";
-    codeEl.textContent = "—";
-    document.getElementById("copy").style.display = "none";
-    hint.textContent = "Open this page only via the TikTok authorization link Claude gives you.";
-    return;
-  }
-  sub.textContent = "Success — your account authorized the app. Copy the code below.";
-  // Show code; keep state available for Claude (appended, clearly labelled).
-  codeEl.textContent = state ? (code + "\n\nstate: " + state) : code;
-  window.__ttCode = code;
 })();
 
 function copyCode() {
@@ -89,7 +146,6 @@ function copyCode() {
   navigator.clipboard.writeText(txt).then(function () {
     document.getElementById("ok").style.display = "block";
   }, function () {
-    // Fallback: select the text
     var r = document.createRange();
     r.selectNodeContents(document.getElementById("code"));
     var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
